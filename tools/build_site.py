@@ -17,7 +17,7 @@ DOCS = ROOT / "docs"
 e = html.escape
 
 FONT_STACK = "IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace"
-STATUS_LABEL = {"verified": "Verified", "progress": "In progress", "scheduled": "Scheduled"}
+STATUS_LABEL = {"verified": "Verified", "partial": "Partially verified", "inconclusive": "Inconclusive", "progress": "In progress", "scheduled": "Scheduled"}
 SHORT = ["Paper", "Frozen", "Rerun 0", "Rerun 1", "Rerun 2", "Rerun 3"]
 
 
@@ -112,21 +112,21 @@ def card(p):
     return f'<article class="card{wide}" id="entry-{p["n"]:02d}">{head}{body}{card_links(p)}</article>'
 
 
-INTRO_BIG = "One claim is verified. The other four have intermediate measurements, and every empty cell stays marked pending until the measurement that belongs there exists."
+INTRO_BIG = "Three claims are verified, one is partially verified and one is inconclusive. Every failed run is kept, and every cell we could not measure says so."
 INTRO = [
     "The NeurIPS 2026 ML Intern Reproductions hackathon asks each participant to rerun up to five claims from an official claim list. Our five span machine unlearning (two papers), activation monitoring, reasoning-model refusal and behavior control. Each is rerun from the authors' code at a pinned commit and compared with the number the paper reports.",
     "Entry 03 is verified two ways. On the authors' frozen activations the probe's AUROC is 0.948 ± 0.011, against 0.948 ± 0.010 in the paper, and four re-extracted rollouts give a mean of 0.942 (SD 0.015). An independent HuggingChat ML Intern run, on a separate CPU sandbox, also verified the probe (0.9487 [0.9378, 0.9591]).",
-    "The remaining entries are still in motion. Entry 01 has finished its reference models (retrain test accuracy 71.8 ± 0.4%, against 72.1 ± 0.2%). Entry 02 has a completed release audit and a partially verified independent check; its own Tier B rerun is pending. Entry 04 has generated 10 of 21 conditions as of 9:28 PM ET on December 1, with judging still ahead. Entry 05 is scheduled to train on December 4; an independent check has already verified Lemma 1.",
+    "Entry 01 is verified: across five seeds, LTD has the smallest average gap to retraining of seven methods (2.4 pp, paper 2.4; affected class 4.3 pp, paper 4.9). Entry 04 is verified: TFTV edits beat Persona-Vector steering on all three traits (69.83 / 97.80 / 94.22 against 17.15 / 61.90 / 67.10) and keep MMLU within 0.3 points of the base model. Entry 05 is partially verified: JensUn forgets every fact (worst-case forget 0.0%) while keeping retain accuracy and MMLU, but no baseline run survived. Entry 02 is inconclusive: the release audit is complete, and our own rerun did not finish.",
 ]
 LEDE = ("Five claims from the official claim list, each rerun from the authors' code at a pinned commit and scored against the paper's own number. "
-        "One is verified so far. A second has its reference models in place, a third has a completed release audit, a fourth has generations underway, and the fifth is scheduled to train on December 4.")
+        "Three are verified, one is partially verified because its baselines did not finish, and one is inconclusive because its independent rerun did not finish.")
 LIMITS = [
-    "The verified entry covers the Qwen3-8B headline numbers only. The 0.840 to 0.948 range across four models was not rerun, and Tier B reuses the authors' published rollouts, so it tests extraction and probing, not a fresh generation run.",
-    "Entry 01's stage 1 result is a precondition, not evidence for the LTD claim. Matching retrained test accuracy says the target is in place; the unlearning methods have not run.",
-    "Entry 02's audit numbers are read from the authors' committed summaries, not recomputed from raw scores. Tier B, once finished, still will not test the paper's own 4- and 8-layer organisms, because those checkpoints are not released.",
-    "Entry 04's 10 of 21 condition count is a progress snapshot from 9:28 PM ET on December 1. Saved generations are not trait scores, and judging has not run.",
-    "Entry 05's Lemma 1 result comes from the independent ML Intern check, not from our main run, and it is a supporting claim about the objective. The Table 1 forgetting-versus-utility numbers are unmeasured, and when they arrive they will rest on a substitute judge because the authors' judge model has been retired.",
-    "Runs use a single workstation or laptop GPU rather than the papers' hardware, so only ratios, not wall-clock times, are comparable with the papers.",
+    "Entry 03 covers the Qwen3-8B headline numbers only. The 0.840 to 0.948 range across four models was not rerun, and Tier B reuses the authors' published rollouts, so it tests extraction and probing, not a fresh generation run.",
+    "Entry 01 covers the one CIFAR-100 setting in the claim. Several baseline cells differ from the paper, because the hyperparameter grids the selection rule searches are ours; the ranking holds.",
+    "Entry 02's audit numbers are read from the authors' committed summaries, not recomputed from raw scores. Our Tier B rerun did not finish, and the paper's own 4- and 8-layer organisms are not released; two attempts to train one on a rented GPU were lost.",
+    "Entry 04's trait scores use the paper's judge model through an API without logprobs, so the score is the judge's greedy integer rather than the logprob-weighted value; a 64-item calibration puts the difference at +0.27 on average.",
+    "Entry 05's forget and retain scores rest on a substitute judge, because the authors' judge model has been retired, and none of its baselines finished.",
+    "Runs use a single workstation, laptop or rented GPU rather than the papers' hardware, so only ratios, not wall-clock times, are comparable with the papers.",
 ]
 MD_STATUS_NOTE = ("The Spaces, trace datasets, ML Intern datasets and collection linked below are private until submission, so those links resolve only for the owner until they are published. "
                   "GitHub Pages is not enabled yet, because the site would be public.")
@@ -168,20 +168,20 @@ def posters_section():
         for p in PAPERS
     )
     return (f'<section id="posters"><div class="wrap"><div class="sec-head"><span class="no">03</span><h2 class="sec">Posters</h2></div>'
-            f'<div class="prose"><p>Each poster is 48 × 36 inches, landscape. The combined sheet has one panel per paper; the other five go deeper on a single claim. Numbers on the posters match this site as of the night of December 1.</p></div>'
+            f'<div class="prose"><p>Each poster is 48 × 36 inches, landscape. The combined sheet has one panel per paper; the other five go deeper on a single claim. Numbers on the posters match this site as of the morning of December 2.</p></div>'
             f'{"".join(tiles)}<div class="poster-grid">{items}</div></div></section>')
 
 
 def index_html():
     ver = sum(p["status"] == "verified" for p in PAPERS)
-    prog = sum(p["status"] == "progress" for p in PAPERS)
-    sched = sum(p["status"] == "scheduled" for p in PAPERS)
+    prog = sum(p["status"] == "partial" for p in PAPERS)
+    sched = sum(p["status"] == "inconclusive" for p in PAPERS)
     hero = f'''<div class="hero"><div class="wrap"><div>
 <p class="eyebrow">NeurIPS 2026 · ML Intern Reproductions</p>
 <h1>Five papers, rerun end to end, <em>failures left in.</em></h1>
 <p class="lede">{e(LEDE)}</p>
 <p class="byline">{e(AUTHOR)} <span>· updated {UPDATED}</span></p>
-<div class="tally"><div><b>5</b><small>Entries</small></div><div class="v"><b>{ver}</b><small>Verified</small></div><div class="p"><b>{prog}</b><small>In progress</small></div><div class="s"><b>{sched}</b><small>Scheduled</small></div></div>
+<div class="tally"><div><b>5</b><small>Entries</small></div><div class="v"><b>{ver}</b><small>Verified</small></div><div class="p"><b>{prog}</b><small>Partially verified</small></div><div class="s"><b>{sched}</b><small>Inconclusive</small></div></div>
 </div>
 <figure class="plate"><h2>Entry 03 · verified</h2><p class="ptitle">The paper's number, reproduced two ways</p>{auroc_svg(True)}
 <figcaption>The probe's AUROC on the authors' frozen activations matches Table 1, and re-extracting the activations ourselves lands inside the same interval on average. <a href="{PAPERS[2]["page"]}">Read the write-up</a>.</figcaption></figure></div></div>'''
@@ -200,7 +200,7 @@ def index_html():
 <section class="limits" id="limits"><div class="wrap"><div class="sec-head"><span class="no">05</span><h2 class="sec">What this does not show</h2></div><ul>{limits}</ul></div></section>
 {footer()}'''
     return page("Five NeurIPS 2026 reproductions · Mac Labs AI", body, 0,
-                "Five reproductions for the NeurIPS 2026 ML Intern Reproductions hackathon: one verified, three in progress, one scheduled.")
+                "Five reproductions for the NeurIPS 2026 ML Intern Reproductions hackathon: three verified, one partially verified, one inconclusive.")
 
 
 def table_html(rows, headers, ours_last=True):
@@ -339,8 +339,8 @@ Verdict from the independent check: **{ml["verdict"]}**. {ml["note"]}
 
 def readme_md():
     ver = sum(p["status"] == "verified" for p in PAPERS)
-    prog = sum(p["status"] == "progress" for p in PAPERS)
-    sched = sum(p["status"] == "scheduled" for p in PAPERS)
+    prog = sum(p["status"] == "partial" for p in PAPERS)
+    sched = sum(p["status"] == "inconclusive" for p in PAPERS)
     rows = "\n".join(
         f'| {p["n"]:02d} | [{p["title"]}]({p["md"]}) | [{p["arxiv"]}]({p["arxiv_url"]}) | {STATUS_LABEL[p["status"]]} | {p["paper_says"]} | {p["we_measured"] or "pending"} | [Space]({p["space"]}) · [Traces]({p["traces"]}) · [ML Intern check]({p["ml_intern_check"]}) · [ML Intern dataset]({p["ml_intern"]["dataset_url"]}) · [Write-up]({p["md"]}) · [Poster](docs/{p["poster_pdf"]}) |'
         for p in PAPERS)
@@ -358,7 +358,7 @@ def readme_md():
 
 > {MD_STATUS_NOTE}
 
-**Tally:** 5 entries · {ver} verified · {prog} in progress · {sched} scheduled · 0 falsified.
+**Tally:** 5 entries · {ver} verified · {prog} partially verified · {sched} inconclusive · 0 falsified.
 
 ## The entry
 

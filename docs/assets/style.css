@@ -153,6 +153,8 @@ td.got{color:var(--green);font-weight:600}
 
 .tally .s b{color:var(--indigo)}
 .stamp.scheduled{color:var(--indigo);background:#e4e8f6;border-style:dashed}
+.stamp.partial{color:var(--amber);background:var(--amber-bg)}
+.stamp.inconclusive{color:var(--indigo);background:#e4e8f6}
 .card .ml{margin:0 0 4px;font-size:14px;line-height:1.45;color:var(--ink-2)}
 .card .ml strong{color:var(--ink);font-weight:600}
 .poster-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}
