@@ -17,8 +17,7 @@ DOCS = ROOT / "docs"
 e = html.escape
 
 FONT_STACK = "IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace"
-
-
+STATUS_LABEL = {"verified": "Verified", "progress": "In progress", "scheduled": "Scheduled"}
 SHORT = ["Paper", "Frozen", "Rerun 0", "Rerun 1", "Rerun 2", "Rerun 3"]
 
 
@@ -36,16 +35,13 @@ def auroc_svg(compact=False):
     out = [f'<svg class="au" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" '
            f'aria-label="AUROC with 95% intervals: the paper reports 0.948, our frozen-activation run 0.948, and four re-extracted rollouts 0.933 to 0.965.">']
     out.append(f'<style>.au text{{font-family:{FONT_STACK};fill:#1c1b18}}.au .m{{font-size:{fm}px}}.au .s{{font-size:{fs}px;fill:#7b766a}}</style>')
-    # paper interval band
-    p = AUROC_ROWS[0]
-    out.append(f'<rect x="{X(p[1]-p[2]):.1f}" y="{top-14}" width="{X(p[1]+p[2])-X(p[1]-p[2]):.1f}" height="{step*n-4}" fill="#a85a12" opacity=".12"/>')
-    # grid
+    p0 = AUROC_ROWS[0]
+    out.append(f'<rect x="{X(p0[1]-p0[2]):.1f}" y="{top-14}" width="{X(p0[1]+p0[2])-X(p0[1]-p0[2]):.1f}" height="{step*n-4}" fill="#a85a12" opacity=".12"/>')
     for t in [0.90, 0.92, 0.94, 0.96, 0.98]:
         out.append(f'<line x1="{X(t):.1f}" y1="{top-14}" x2="{X(t):.1f}" y2="{top+step*n-18}" stroke="#d9cfba" stroke-width="1"/>')
         out.append(f'<text class="s" x="{X(t):.1f}" y="{top+step*n-2}" text-anchor="middle">{t:.2f}</text>')
     cap = "AUROC, Qwen3-8B harmful pool; bars: 95% CI" if compact else "AUROC (Qwen3-8B, harmful pool). Bars are 95% bootstrap intervals."
     out.append(f'<text class="s" x="{x0 if not compact else 0}" y="{top+step*n+18}">{cap}</text>')
-    # mean line
     out.append(f'<line x1="{X(AUROC_MEAN):.1f}" y1="{top-18}" x2="{X(AUROC_MEAN):.1f}" y2="{top+step*n-18}" stroke="#1d6a49" stroke-width="1.5" stroke-dasharray="4 3"/>')
     out.append(f'<text class="s" x="{X(AUROC_MEAN):.1f}" y="{top-24}" text-anchor="middle" style="fill:#1d6a49">{"rerun mean " if compact else "mean of 4 re-extractions: "}{AUROC_MEAN:.3f}</text>')
     for i, (label, v, hw, kind) in enumerate(AUROC_ROWS):
@@ -64,9 +60,6 @@ def auroc_svg(compact=False):
     return "".join(out)
 
 
-STATUS_LABEL = {"verified": "Verified", "progress": "In progress"}
-
-
 def stamp(p):
     return f'<span class="stamp {p["status"]}">{STATUS_LABEL[p["status"]]}</span>'
 
@@ -79,41 +72,64 @@ def rvm(p):
 
 
 def chips(p):
-    return (f'<div class="ids"><a class="chip" href="{p["arxiv_url"]}">arXiv:{p["arxiv"]}</a>'
+    return (f'<div class="ids">'
+            f'<a class="chip" href="{p["arxiv_url"]}">arXiv:{p["arxiv"]}</a>'
+            f'<a class="chip" href="{p["arxiv_pdf"]}">PDF</a>'
             f'<a class="chip" href="{p["hf_paper_url"]}">HF paper page</a>'
+            f'<a class="chip" href="{p["claim_record"]}">Claim record</a>'
             f'<span class="chip">code @ {p["commit"]}</span></div>')
+
+
+def card_links(p, depth=0):
+    up = "../" * depth
+    return (
+        f'<div class="links">'
+        f'<a href="{up}{p["page"]}">Write-up</a>'
+        f'<a href="{p["space"]}">Space</a>'
+        f'<a href="{p["traces"]}">Traces dataset</a>'
+        f'<a href="{p["ml_intern_check"]}">ML Intern check</a>'
+        f'<a href="{p["ml_intern"]["dataset_url"]}">ML Intern dataset</a>'
+        f'<a href="{up}{p["poster_pdf"]}">Poster (PDF)</a>'
+        f'<a href="{p["code"]}">Author code</a>'
+        f'</div>'
+    )
 
 
 def card(p):
     wide = " wide" if p["status"] == "verified" else ""
-    links = (f'<div class="links"><a href="{p["page"]}">Write-up</a><a href="{p["space"]}">Space</a>'
-             f'<a href="{p["traces"]}">Traces dataset</a><a href="{p["code"]}">Author code</a></div>')
+    ml = p["ml_intern"]
+    ml_line = (f'<p class="ml">ML Intern: <strong>{e(ml["verdict"])}</strong>. '
+               f'<a href="{p["ml_intern_check"]}">Check page</a> · '
+               f'<a href="{ml["dataset_url"]}">{e(ml["dataset"])}</a></p>')
     head = (f'<div class="top"><span class="num">{p["n"]:02d}</span>{stamp(p)}</div>'
             f'<p class="area">{e(p["area"])}</p>'
             f'<h3><a href="{p["page"]}">{e(p["title"])}</a></h3><p class="sub">{e(p["subtitle"])}</p>{chips(p)}')
     if wide:
-        body = (f'<div class="body"><div><p class="headline">{e(p["headline"])} Qwen3-8B only; the cross-model range was not rerun.</p>{rvm(p)}</div>'
+        body = (f'<div class="body"><div><p class="headline">{e(p["headline"])}</p>{rvm(p)}{ml_line}</div>'
                 f'<figure class="fig" style="margin:0">{auroc_svg(True)}</figure></div>')
     else:
-        body = f'<p class="headline">{e(p["headline"])}</p>{rvm(p)}'
-    return f'<article class="card{wide}" id="entry-{p["n"]:02d}">{head}{body}{links}</article>'
+        body = f'<p class="headline">{e(p["headline"])}</p>{rvm(p)}{ml_line}'
+    return f'<article class="card{wide}" id="entry-{p["n"]:02d}">{head}{body}{card_links(p)}</article>'
 
 
-INTRO_BIG = "One claim is verified, four are still running, and every empty cell below stays marked pending until a measurement fills it."
+INTRO_BIG = "One claim is verified. The other four have intermediate measurements, and every empty cell stays marked pending until the measurement that belongs there exists."
 INTRO = [
     "The NeurIPS 2026 ML Intern Reproductions hackathon asks each participant to rerun up to five claims from an official claim list. Our five span machine unlearning (two papers), activation monitoring, reasoning-model refusal and behavior control. Each is rerun from the authors' code at a pinned commit and compared with the number the paper reports.",
-    "Where the authors released frozen artifacts, an entry runs in two tiers. Tier A reruns the analysis on those artifacts, and Tier B regenerates the inputs and measures how far the number moves. Entry 03 is the first to finish both: its four-rollout mean of 0.942 sits inside the paper's interval, and the individual rollouts range from 0.933 to 0.965.",
+    "Entry 03 is verified two ways. On the authors' frozen activations the probe's AUROC is 0.948 ± 0.011, against 0.948 ± 0.010 in the paper, and four re-extracted rollouts give a mean of 0.942 (SD 0.015). An independent HuggingChat ML Intern run, on a separate CPU sandbox, also verified the probe (0.9487 [0.9378, 0.9591]).",
+    "The remaining entries are still in motion. Entry 01 has finished its reference models (retrain test accuracy 71.8 ± 0.4%, against 72.1 ± 0.2%). Entry 02 has a completed release audit and a partially verified independent check; its own Tier B rerun is pending. Entry 04 has generated 10 of 21 conditions as of 9:28 PM ET on December 1, with judging still ahead. Entry 05 is scheduled to train on December 4; an independent check has already verified Lemma 1.",
 ]
-LEDE = "Five claims from the official claim list, each rerun from the authors' code at a pinned commit and scored against the paper's own number. One is verified so far. The other four are still running, and their measured cells say pending until a measurement exists."
+LEDE = ("Five claims from the official claim list, each rerun from the authors' code at a pinned commit and scored against the paper's own number. "
+        "One is verified so far. A second has its reference models in place, a third has a completed release audit, a fourth has generations underway, and the fifth is scheduled to train on December 4.")
 LIMITS = [
     "The verified entry covers the Qwen3-8B headline numbers only. The 0.840 to 0.948 range across four models was not rerun, and Tier B reuses the authors' published rollouts, so it tests extraction and probing, not a fresh generation run.",
-    "The four in-progress entries have no measured numbers on this page. The paper's reported numbers are shown for reference and are not results of ours.",
-    "Entries 04 and 05 depend on an LLM judge, and that scoring is pending. The judge the authors used for entry 05 has been retired, so its judge-based numbers will come from a disclosed substitute and will not be strictly comparable with the paper's.",
-    "Entry 02 cannot test the paper's own 4- and 8-layer organisms because they are not released. Its Tier B asks a related question about defender-side ensembling against the 1-layer organism.",
-    "Runs use a single workstation GPU rather than the papers' hardware, so only ratios, not wall-clock times, are comparable with the papers.",
+    "Entry 01's stage 1 result is a precondition, not evidence for the LTD claim. Matching retrained test accuracy says the target is in place; the unlearning methods have not run.",
+    "Entry 02's audit numbers are read from the authors' committed summaries, not recomputed from raw scores. Tier B, once finished, still will not test the paper's own 4- and 8-layer organisms, because those checkpoints are not released.",
+    "Entry 04's 10 of 21 condition count is a progress snapshot from 9:28 PM ET on December 1. Saved generations are not trait scores, and judging has not run.",
+    "Entry 05's Lemma 1 result comes from the independent ML Intern check, not from our main run, and it is a supporting claim about the objective. The Table 1 forgetting-versus-utility numbers are unmeasured, and when they arrive they will rest on a substitute judge because the authors' judge model has been retired.",
+    "Runs use a single workstation or laptop GPU rather than the papers' hardware, so only ratios, not wall-clock times, are comparable with the papers.",
 ]
-MD_STATUS_NOTE = ("The Spaces, trace datasets and collection linked below are private until submission, so those links resolve only for the owner "
-                  "until they are published.")
+MD_STATUS_NOTE = ("The Spaces, trace datasets, ML Intern datasets and collection linked below are private until submission, so those links resolve only for the owner until they are published. "
+                  "GitHub Pages is not enabled yet, because the site would be public.")
 
 
 def page(title, body, depth=0, desc=""):
@@ -130,23 +146,42 @@ def page(title, body, depth=0, desc=""):
 def masthead(depth=0):
     up = "../" * depth
     return (f'<header class="mast"><div class="wrap"><a href="{up}index.html" style="border:0">Mac Labs AI · Reproduction ledger</a>'
-            f'<nav class="nav"><a href="{HACKATHON_ORG}">Hackathon</a><a href="{CLAIM_LIST}">Claim list</a><a href="{COLLECTION}">Collection</a></nav></div></header>')
+            f'<nav class="nav"><a href="{up}index.html#papers">Papers</a><a href="{up}index.html#posters">Posters</a>'
+            f'<a href="{HACKATHON_ORG}">Hackathon</a><a href="{CLAIM_LIST}">Claim list</a><a href="{COLLECTION}">Collection</a></nav></div></header>')
 
 
 def footer():
-    return (f'<footer><div class="wrap"><div>{e(AUTHOR)}<br>Updated {UPDATED}</div>'
-            f'<div>Entries for the <a href="{HACKATHON_ORG}">NeurIPS 2026 ML Intern Reproductions</a> hackathon.<br>Fonts: Fraunces and IBM Plex, SIL OFL.</div></div></footer>')
+    return (f'<footer><div class="wrap"><div>{e(AUTHOR)}<br>Updated {UPDATED}<br>Site code is MIT licensed.</div>'
+            f'<div>Entries for the <a href="{HACKATHON_ORG}">NeurIPS 2026 ML Intern Reproductions</a> hackathon.<br>'
+            f'Fonts: Fraunces and IBM Plex, SIL OFL. Posters are 48 × 36 in.</div></div></footer>')
+
+
+def posters_section():
+    tiles = []
+    tiles.append(
+        f'<figure class="poster featured"><a href="{COMBINED_POSTER_PNG}"><img src="{COMBINED_POSTER_THUMB}" alt="Combined 48 by 36 inch poster with one panel per paper" width="1100" height="825"></a>'
+        f'<figcaption><strong>All five papers</strong> · <a href="{COMBINED_POSTER_PDF}">PDF</a> · <a href="{COMBINED_POSTER_PNG}">PNG</a></figcaption></figure>'
+    )
+    items = "".join(
+        f'<figure class="poster"><a href="{p["poster_png"]}"><img src="{p["poster_thumb"]}" alt="Poster for {e(p["title"])}" width="1100" height="825"></a>'
+        f'<figcaption><span class="pno">{p["n"]:02d}</span> {e(p["title"])} · <a href="{p["poster_pdf"]}">PDF</a> · <a href="{p["poster_png"]}">PNG</a></figcaption></figure>'
+        for p in PAPERS
+    )
+    return (f'<section id="posters"><div class="wrap"><div class="sec-head"><span class="no">03</span><h2 class="sec">Posters</h2></div>'
+            f'<div class="prose"><p>Each poster is 48 × 36 inches, landscape. The combined sheet has one panel per paper; the other five go deeper on a single claim. Numbers on the posters match this site as of the night of December 1.</p></div>'
+            f'{"".join(tiles)}<div class="poster-grid">{items}</div></div></section>')
 
 
 def index_html():
     ver = sum(p["status"] == "verified" for p in PAPERS)
     prog = sum(p["status"] == "progress" for p in PAPERS)
+    sched = sum(p["status"] == "scheduled" for p in PAPERS)
     hero = f'''<div class="hero"><div class="wrap"><div>
 <p class="eyebrow">NeurIPS 2026 · ML Intern Reproductions</p>
 <h1>Five papers, rerun end to end, <em>failures left in.</em></h1>
 <p class="lede">{e(LEDE)}</p>
 <p class="byline">{e(AUTHOR)} <span>· updated {UPDATED}</span></p>
-<div class="tally"><div><b>5</b><small>Entries</small></div><div class="v"><b>{ver}</b><small>Verified</small></div><div class="p"><b>{prog}</b><small>In progress</small></div><div><b>0</b><small>Falsified</small></div></div>
+<div class="tally"><div><b>5</b><small>Entries</small></div><div class="v"><b>{ver}</b><small>Verified</small></div><div class="p"><b>{prog}</b><small>In progress</small></div><div class="s"><b>{sched}</b><small>Scheduled</small></div></div>
 </div>
 <figure class="plate"><h2>Entry 03 · verified</h2><p class="ptitle">The paper's number, reproduced two ways</p>{auroc_svg(True)}
 <figcaption>The probe's AUROC on the authors' frozen activations matches Table 1, and re-extracting the activations ourselves lands inside the same interval on average. <a href="{PAPERS[2]["page"]}">Read the write-up</a>.</figcaption></figure></div></div>'''
@@ -158,50 +193,81 @@ def index_html():
 <div class="prose"><p class="big">{e(INTRO_BIG)}</p>{"".join(f"<p>{e(t)}</p>" for t in INTRO)}</div></div></section>
 <section id="papers" style="padding-top:0"><div class="wrap"><div class="sec-head"><span class="no">02</span><h2 class="sec">The five papers</h2></div>
 <div class="ledger">{entries}</div></div></section>
-<section id="method" style="padding-top:0"><div class="wrap"><div class="sec-head"><span class="no">03</span><h2 class="sec">What each entry contains</h2></div>
-<div class="prose"><p>Every entry is a Space built to the hackathon's checklist, and the same six artifacts appear in each one.</p></div>
+{posters_section()}
+<section id="method" style="padding-top:0"><div class="wrap"><div class="sec-head"><span class="no">04</span><h2 class="sec">What each entry contains</h2></div>
+<div class="prose"><p>Every entry is a Space built to the hackathon's checklist, and the same six artifacts appear in each one. The landing page also links the ML Intern check page, the ML Intern dataset, the traces dataset and the poster for that paper.</p></div>
 <div class="tiles">{tiles}</div></div></section>
-<section class="limits" id="limits"><div class="wrap"><div class="sec-head"><span class="no">04</span><h2 class="sec">What this does not show</h2></div><ul>{limits}</ul></div></section>
+<section class="limits" id="limits"><div class="wrap"><div class="sec-head"><span class="no">05</span><h2 class="sec">What this does not show</h2></div><ul>{limits}</ul></div></section>
 {footer()}'''
     return page("Five NeurIPS 2026 reproductions · Mac Labs AI", body, 0,
-                "Five reproductions for the NeurIPS 2026 ML Intern Reproductions hackathon: one verified, four in progress.")
+                "Five reproductions for the NeurIPS 2026 ML Intern Reproductions hackathon: one verified, three in progress, one scheduled.")
 
 
-def table_html(p):
-    rows = ""
-    for q, a, b in p["table"]:
-        cls = "pend" if b == "pending" else "got"
-        rows += f'<tr><td>{e(q)}</td><td>{e(a)}</td><td class="{cls}">{e(b)}</td></tr>'
-    return f'<table><thead><tr><th>Quantity</th><th>Paper</th><th>Ours</th></tr></thead><tbody>{rows}</tbody></table>'
-
-
-def verdict_text(p):
-    if p["status"] == "verified":
-        return ("Verified for the Qwen3-8B headline numbers. The cross-model range of 0.840 to 0.948 was not rerun. "
-                "The authors' probe driver on their frozen representations gives AUROC 0.948 ± 0.011 and balanced accuracy 0.881 ± 0.019, against 0.948 ± 0.010 and 0.878 ± 0.019 in the paper. "
-                "Our independent re-implementation gives 0.948 ± 0.012 with pooled training and 0.953 ± 0.010 with within-pool training. "
-                "Representations that we re-extracted from the authors' published rollouts give AUROC 0.934, 0.933, 0.938 and 0.965 (mean 0.942, SD 0.015), every one within about 1.5 paper intervals of 0.948 and far above the text baseline. "
-                "The TF-IDF baseline lands at 0.508 ± 0.043 on the frozen labels and 0.494 to 0.503 on the reruns, which is chance level, as the paper says.")
-    return "Pending. The runs are in progress, and this entry's verdict is set from its results files when they finish, not before."
+def table_html(rows, headers, ours_last=True):
+    head = "".join(f"<th>{e(h)}</th>" for h in headers)
+    body = ""
+    for row in rows:
+        tds = []
+        for i, cell in enumerate(row):
+            cls = ""
+            if ours_last and i == len(row) - 1:
+                low = cell.lower()
+                if low.startswith("pending") or "not yet" in low or "judging pending" in low or "generation rerunning" in low:
+                    cls = ' class="pend"'
+                elif "71.8" in cell or "0.948" in cell or "9.876" in cell or "0.942" in cell or "72.2" in cell or "63.6" in cell or "2,302" in cell or "2302" in cell:
+                    cls = ' class="got"'
+            tds.append(f"<td{cls}>{e(cell)}</td>")
+        body += "<tr>" + "".join(tds) + "</tr>"
+    return f'<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
 
 
 def paper_html(p):
     fig = (f'<h2>Figure</h2><figure class="fig">{auroc_svg()}</figure><p class="fig-cap">AUROC with 95% bootstrap intervals for the Qwen3-8B harmful pool. '
            'The shaded band is the paper\'s interval. The first row is the paper\'s Table 1, the second is the authors\' driver on their frozen activations, and the last four are the authors\' driver on activations we re-extracted from four published rollouts.</p>') if p.get("plot") else ""
+    extra = ""
+    if p.get("seed_table"):
+        extra += "<h2>Stage 1, per seed</h2>" + table_html(p["seed_table"][1:], p["seed_table"][0], ours_last=False)
+        extra += '<p class="fig-cap">Accuracies are on the CIFAR-100 test split at epoch 200. Train accuracy is 99.73% for both model types. The retrained models sit 0.3 points below the paper\'s mean, a gap smaller than the two seed spreads combined (0.2 in the paper, 0.5 here).</p>'
+    if p.get("audit_table"):
+        a = p["audit_table"]
+        extra += "<h2>Release audit (Tier A)</h2>" + table_html(a["rows"], a["headers"], ours_last=False)
+        extra += f'<p class="fig-cap">{e(a["caption"])}</p>'
     dev = "".join(f"<li>{e(t)}</li>" for t in p["deviations"])
     notshow = "".join(f"<li>{e(t)}</li>" for t in p["not_show"])
+    ml = p["ml_intern"]
+    artifacts = (
+        f'<div class="artifact-links">'
+        f'<a class="chip" href="{p["space"]}">Space</a>'
+        f'<a class="chip" href="{p["traces"]}">Traces dataset</a>'
+        f'<a class="chip" href="{p["ml_intern_check"]}">ML Intern check</a>'
+        f'<a class="chip" href="{ml["dataset_url"]}">{e(ml["dataset"])}</a>'
+        f'<a class="chip" href="../{p["poster_pdf"]}">Poster (PDF)</a>'
+        f'<a class="chip" href="../{p["poster_png"]}">Poster (PNG)</a>'
+        f'<a class="chip" href="{p["arxiv_url"]}">arXiv abstract</a>'
+        f'<a class="chip" href="{p["arxiv_pdf"]}">arXiv PDF</a>'
+        f'<a class="chip" href="{p["hf_paper_url"]}">HF paper page</a>'
+        f'<a class="chip" href="{p["claim_record"]}">Claim record</a>'
+        f'<a class="chip" href="{p["code"]}">Author code</a>'
+        f'</div>'
+        f'<figure class="poster-inline"><a href="../{p["poster_png"]}"><img src="../{p["poster_thumb"]}" alt="Poster for {e(p["title"])}" width="1100" height="825"></a>'
+        f'<figcaption>48 × 36 in poster · <a href="../{p["poster_pdf"]}">PDF</a> · <a href="../{p["poster_png"]}">PNG</a></figcaption></figure>'
+    )
+    rvm_table = table_html(p["table"], ["Quantity", "Paper", "Ours"])
     body = f'''{masthead(1)}<main class="wrap doc"><a class="back" href="../index.html#papers">← All five entries</a>
 <p class="eyebrow">Entry {p["n"]:02d} · {e(p["area"])}</p><h1>{e(p["title"])}</h1><p class="sub">{e(p["subtitle"])}</p>
 <div class="meta">{stamp(p)}<a class="chip" href="{p["arxiv_url"]}">arXiv:{p["arxiv"]}</a><a class="chip" href="{p["hf_paper_url"]}">HF paper page</a><a class="chip" href="{p["code"]}">Author code @ {p["commit"]}</a></div>
 <p class="byline">Paper by {e(p["authors"])}. Reproduced by {e(AUTHOR)}.</p>
 <h2>Claim under test</h2><blockquote>{e(p["claim"])}</blockquote><p>Source in the paper: {e(p["source_in_paper"])}</p>
-<h2>Verdict</h2><div class="prose"><p>{e(verdict_text(p))}</p></div>
-<h2>Reported vs. measured</h2>{table_html(p)}{fig}
+<h2>Verdict</h2><div class="prose"><p>{e(p["verdict_text"])}</p></div>
+<h2>Reported vs. measured</h2>{rvm_table}{fig}{extra}
+<h2>Independent agent check (ML Intern)</h2>
+<div class="prose"><p>Verdict from the independent check: <strong>{e(ml["verdict"])}</strong>. {e(ml["note"])}</p>
+<p><a href="{p["ml_intern_check"]}">Open the ML Intern check page on the Space</a> · <a href="{ml["dataset_url"]}">{e(ml["dataset"])}</a>. Cost: {e(ml["cost"])}.</p></div>
 <h2>Setup</h2><div class="prose"><p>{e(p["setup"])}</p></div>
 <h2>Deviations from the paper's protocol</h2><ul>{dev}</ul>
 <h2>What this does not show</h2><ul>{notshow}</ul>
-<h2>Artifacts</h2><div class="artifact-links"><a class="chip" href="{p["space"]}">Space</a><a class="chip" href="{p["traces"]}">Traces dataset</a><a class="chip" href="{p["code"]}">Author code</a></div>
-<p class="fig-cap">Each Space holds the run script, environment lock, results, logs and deviations file. The agent trace is the traces dataset.</p>
+<h2>Artifacts</h2>{artifacts}
+<p class="fig-cap">The Space holds the run script, environment lock, results, logs and deviations file. The agent trace is the traces dataset. The ML Intern dataset is the independent agent's own output.</p>
 </main>{footer()}'''
     return page(f'{p["title"]} · reproduction write-up', body, 1, p["claim"][:150])
 
@@ -211,11 +277,22 @@ def paper_md(p):
     notshow = "\n".join(f"- {t}" for t in p["not_show"])
     rows = "\n".join(f"| {q} | {a} | {b} |" for q, a, b in p["table"])
     fig = "\n![AUROC with 95% intervals](../docs/assets/thinking-auroc.svg)\n" if p.get("plot") else ""
+    extra = ""
+    if p.get("seed_table"):
+        headers = p["seed_table"][0]
+        extra += "\n## Stage 1, per seed\n\n| " + " | ".join(headers) + " |\n| " + " | ".join("---" for _ in headers) + " |\n"
+        extra += "\n".join("| " + " | ".join(r) + " |" for r in p["seed_table"][1:]) + "\n"
+    if p.get("audit_table"):
+        a = p["audit_table"]
+        extra += "\n## Release audit (Tier A)\n\n" + a["caption"] + "\n\n"
+        extra += "| " + " | ".join(a["headers"]) + " |\n| " + " | ".join("---" for _ in a["headers"]) + " |\n"
+        extra += "\n".join("| " + " | ".join(r) + " |" for r in a["rows"]) + "\n"
+    ml = p["ml_intern"]
     return f'''# {p["title"]}
 
 *{p["subtitle"]}*
 
-**Status:** {STATUS_LABEL[p["status"]]} · **Paper:** [arXiv:{p["arxiv"]}]({p["arxiv_url"]}) ([HF page]({p["hf_paper_url"]})) by {p["authors"]} · **Author code:** [{p["commit"]}]({p["code"]})
+**Status:** {STATUS_LABEL[p["status"]]} · **Paper:** [arXiv:{p["arxiv"]}]({p["arxiv_url"]}) ([PDF]({p["arxiv_pdf"]}), [HF page]({p["hf_paper_url"]}), [claim record]({p["claim_record"]})) by {p["authors"]} · **Author code:** [{p["commit"]}]({p["code"]})
 **Reproduced by:** {AUTHOR}
 
 [← All five entries](../README.md)
@@ -228,14 +305,20 @@ Source in the paper: {p["source_in_paper"]}
 
 ## Verdict
 
-{verdict_text(p)}
+{p["verdict_text"]}
 
 ## Reported vs. measured
 
 | Quantity | Paper | Ours |
 |---|---|---|
 {rows}
-{fig}
+{fig}{extra}
+## Independent agent check (ML Intern)
+
+Verdict from the independent check: **{ml["verdict"]}**. {ml["note"]}
+
+[ML Intern check page]({p["ml_intern_check"]}) · [{ml["dataset"]}]({ml["dataset_url"]}). Cost: {ml["cost"]}.
+
 ## Setup
 
 {p["setup"]}
@@ -250,18 +333,22 @@ Source in the paper: {p["source_in_paper"]}
 
 ## Artifacts
 
-[Space]({p["space"]}) · [Traces dataset]({p["traces"]}) · [Author code]({p["code"]})
+[Space]({p["space"]}) · [Traces dataset]({p["traces"]}) · [ML Intern check]({p["ml_intern_check"]}) · [ML Intern dataset]({ml["dataset_url"]}) · [Poster PDF](../docs/{p["poster_pdf"]}) · [Poster PNG](../docs/{p["poster_png"]}) · [Author code]({p["code"]})
 '''
 
 
 def readme_md():
     ver = sum(p["status"] == "verified" for p in PAPERS)
     prog = sum(p["status"] == "progress" for p in PAPERS)
+    sched = sum(p["status"] == "scheduled" for p in PAPERS)
     rows = "\n".join(
-        f'| {p["n"]:02d} | [{p["title"]}]({p["md"]}) | [{p["arxiv"]}]({p["arxiv_url"]}) | {STATUS_LABEL[p["status"]]} | {p["paper_says"]} | {p["we_measured"] or "pending"} | [Space]({p["space"]}) · [Traces]({p["traces"]}) · [Write-up]({p["md"]}) |'
+        f'| {p["n"]:02d} | [{p["title"]}]({p["md"]}) | [{p["arxiv"]}]({p["arxiv_url"]}) | {STATUS_LABEL[p["status"]]} | {p["paper_says"]} | {p["we_measured"] or "pending"} | [Space]({p["space"]}) · [Traces]({p["traces"]}) · [ML Intern check]({p["ml_intern_check"]}) · [ML Intern dataset]({p["ml_intern"]["dataset_url"]}) · [Write-up]({p["md"]}) · [Poster](docs/{p["poster_pdf"]}) |'
         for p in PAPERS)
     art = "\n".join(f"{i+1}. **{t}.** {d}" for i, (t, d) in enumerate(ARTIFACTS))
     lim = "\n".join(f"- {t}" for t in LIMITS)
+    poster_rows = "\n".join(
+        f'| {p["n"]:02d} | {p["title"]} | [PDF](docs/{p["poster_pdf"]}) · [PNG](docs/{p["poster_png"]}) |'
+        for p in PAPERS)
     return f'''# Five NeurIPS 2026 reproductions
 
 {LEDE}
@@ -271,7 +358,7 @@ def readme_md():
 
 > {MD_STATUS_NOTE}
 
-**Tally:** 5 entries · {ver} verified · {prog} in progress · 0 falsified.
+**Tally:** 5 entries · {ver} verified · {prog} in progress · {sched} scheduled · 0 falsified.
 
 ## The entry
 
@@ -290,11 +377,23 @@ def readme_md():
 
 The probe's AUROC on the authors' frozen activations matches Table 1, and re-extracting the activations ourselves lands inside the same interval on average. Intervals are 95% bootstrap half-widths.
 
+## Posters
+
+48 × 36 in, landscape. [Combined poster (PDF)](docs/{COMBINED_POSTER_PDF}) · [PNG](docs/{COMBINED_POSTER_PNG})
+
+| # | Paper | Poster |
+|---|---|---|
+{poster_rows}
+
+![Combined poster](docs/{COMBINED_POSTER_THUMB})
+
 ## What each entry contains
 
 Every entry is a Space built to the hackathon's checklist, and the same six artifacts appear in each one.
 
 {art}
+
+The landing page also links each Space, its traces dataset, its [ML Intern check page]({PAPERS[0]["ml_intern_check"].rsplit("#",1)[0]}#/view/code/ml-intern-check), the ML Intern dataset, the poster and the arXiv paper.
 
 ## What this does not show
 
@@ -304,14 +403,16 @@ Every entry is a Space built to the hackathon's checklist, and the same six arti
 
 | Path | Contents |
 |---|---|
-| `docs/` | The static landing page (plain HTML and CSS, no build step needed to serve it) |
+| `docs/` | The static landing page (plain HTML and CSS, ready to serve from `/docs`) |
+| `docs/posters/` | Combined and per-paper posters (PDF and PNG), plus JPEG thumbs |
 | `papers/` | One write-up per entry, in Markdown and HTML |
 | `tools/papers.py` | Single source of truth for every title, link and number |
 | `tools/build_site.py` | Regenerates `docs/`, `papers/` and this README from `papers.py` |
+| `LICENSE` | MIT, for the site and build code in this repository |
 
 To rebuild after updating `tools/papers.py`, run `python3 tools/build_site.py`. A cell stays `pending` until its measurement exists in the entry's `results/` folder.
 
-The page is served from `docs/`. GitHub Pages is not enabled yet: the Spaces are private, and a Pages site is public.
+The page is served from `docs/`. GitHub Pages is not enabled yet: the Spaces are private, and a Pages site on this organization's Free plan would require making the repository public. That flip waits for a final OK.
 '''
 
 

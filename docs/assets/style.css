@@ -150,3 +150,19 @@ td.got{color:var(--green);font-weight:600}
   .tally b{font-size:30px}
 }
 @media print{body::before{display:none}.card{break-inside:avoid}}
+
+.tally .s b{color:var(--indigo)}
+.stamp.scheduled{color:var(--indigo);background:#e4e8f6;border-style:dashed}
+.card .ml{margin:0 0 4px;font-size:14px;line-height:1.45;color:var(--ink-2)}
+.card .ml strong{color:var(--ink);font-weight:600}
+.poster-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}
+.poster{margin:0;background:var(--card);border:1px solid var(--ink);padding:0}
+.poster img{width:100%;height:auto;display:block;aspect-ratio:4/3;object-fit:cover;background:#eee}
+.poster figcaption{padding:10px 12px 12px;font:500 13px/1.4 var(--mono)}
+.poster figcaption .pno{color:var(--amber);margin-right:6px}
+.poster.featured{margin:18px 0 0;max-width:760px}
+.poster-inline{margin:16px 0 0;background:var(--card);border:1px solid var(--ink);padding:0;max-width:640px}
+.poster-inline img{width:100%;height:auto;display:block}
+.poster-inline figcaption{padding:10px 12px 12px;font:500 13px/1.4 var(--mono)}
+@media (max-width:900px){.poster-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.poster-grid{grid-template-columns:1fr}.poster.featured{max-width:none}}
