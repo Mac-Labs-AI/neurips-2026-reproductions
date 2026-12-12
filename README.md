@@ -1,16 +1,16 @@
 # NeurIPS 2026 reproductions
 
-This repository is the index for Mac Labs AI's NeurIPS 2026 paper reproductions. Each paper now has its own private GitHub repository.
+This repository is the index for Mac Labs AI's NeurIPS 2026 paper reproductions. Each paper now has its own GitHub repository.
 
 **Author:** Mackenzie Arevalo, Mac Labs AI · **Updated:** December 5, 2026
 
-The per-paper GitHub repositories listed below are private. Hugging Face Spaces and trace datasets stay private until they are published, except for the three portfolio reproductions, whose Spaces and traces are already public.
+The per-paper GitHub repositories listed below are public, and so are their Hugging Face Spaces and trace datasets.
 
 ## Official five
 
-These are the papers for the [NeurIPS 2026 ML Intern Reproductions](https://huggingface.co/Neurips-2026-MLIntern-Repro) hackathon ([claim list](https://huggingface.co/spaces/Neurips-2026-MLIntern-Repro/papers)). Their Spaces and trace datasets remain private until publication.
+These are the papers for the [NeurIPS 2026 ML Intern Reproductions](https://huggingface.co/Neurips-2026-MLIntern-Repro) hackathon ([claim list](https://huggingface.co/spaces/Neurips-2026-MLIntern-Repro/papers)). Their Spaces and trace datasets are public.
 
-| Paper | arXiv | Verdict | GitHub (private) | Space | Traces |
+| Paper | arXiv | Verdict | GitHub | Space | Traces |
 |---|---|---|---|---|---|
 | [Forgetting Has Neighbors](papers/forgetting-neighbors.md) | [2605.31317](https://arxiv.org/abs/2605.31317) | Verified (December 2, 2026 write-up) | [Mac-Labs-AI/repro-2605.31317-forgetting-has-neighbors](https://github.com/Mac-Labs-AI/repro-2605.31317-forgetting-has-neighbors) | [Space](https://huggingface.co/spaces/mackenzietechdocs/repro-2605.31317-forgetting-has-neighbors) | [Traces](https://huggingface.co/datasets/mackenzietechdocs/repro-2605.31317-forgetting-has-neighbors-traces) |
 | [Unlearning That Lasts](papers/jensun.md) | [2509.02820](https://arxiv.org/abs/2509.02820) | Partially verified (December 2, 2026 write-up) | [Mac-Labs-AI/repro-2509.02820-jensun](https://github.com/Mac-Labs-AI/repro-2509.02820-jensun) | [Space](https://huggingface.co/spaces/mackenzietechdocs/repro-2509.02820-jensun) | [Traces](https://huggingface.co/datasets/mackenzietechdocs/repro-2509.02820-jensun-traces) |
@@ -22,9 +22,9 @@ A Modal rerun of Forgetting Has Neighbors (LTD) and Unlearning That Lasts (JensU
 
 ## Portfolio reproductions (not submitted)
 
-These three reproductions are public on Hugging Face as portfolio pieces. They are not part of the hackathon submission. Their GitHub repositories remain private.
+These three reproductions are public on Hugging Face as portfolio pieces. They are not part of the hackathon submission. Their GitHub repositories are public too.
 
-| Paper | arXiv | Verdict | GitHub (private) | Space (public) | Traces (public) |
+| Paper | arXiv | Verdict | GitHub | Space | Traces |
 |---|---|---|---|---|---|
 | [Do Thinking Tokens Help with Safety?](papers/thinking.md) | [2606.25013](https://arxiv.org/abs/2606.25013) | Verified | [Mac-Labs-AI/repro-2606.25013-thinking-tokens-safety](https://github.com/Mac-Labs-AI/repro-2606.25013-thinking-tokens-safety) | [Space](https://huggingface.co/spaces/mackenzietechdocs/repro-2606.25013-thinking-tokens-safety) | [Traces](https://huggingface.co/datasets/mackenzietechdocs/repro-2606.25013-thinking-tokens-safety-traces) |
 | [Training-Free Task Vectors for LLM Behavioral Control](papers/tftv.md) | [2609.09054](https://arxiv.org/abs/2609.09054) | Verified | [Mac-Labs-AI/repro-2609.09054-training-free-task-vectors](https://github.com/Mac-Labs-AI/repro-2609.09054-training-free-task-vectors) | [Space](https://huggingface.co/spaces/mackenzietechdocs/repro-2609.09054-training-free-task-vectors) | [Traces](https://huggingface.co/datasets/mackenzietechdocs/repro-2609.09054-training-free-task-vectors-traces) |
